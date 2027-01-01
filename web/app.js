@@ -24,7 +24,7 @@
   let archive = globalThis.nextCases;
   const model = PortableGuard.create(globalThis.trainingRows);
   let mode = "portable", token = null, working = false, qwenUsed = false;
-  let version = "v2", teamToken = null;
+  let version = "v2";
   const engineName = (engine, result) =>
     engine === "qwen" && (result ? result.model : version) === "v3"
       ? "AgentGuard 3 · Qwen" : engines[engine];
@@ -162,11 +162,6 @@
   $("syncOpen").onclick = () => $("syncDialog").showModal();
   $("syncClose").onclick = () => $("syncDialog").close();
   $("linkWindows").onclick = () => { $("syncDialog").close(); presenter.startLocal(sceneIndex); };
-  $("linkTeam").onclick = () => {
-    if (!teamToken) return;
-    $("syncDialog").close();
-    presenter.startTeam(teamToken);
-  };
   $("syncOff").onclick = () => { presenter.stop(); $("syncDialog").close(); };
   window.addEventListener("pagehide", () => presenter.stop());
   $("demoInspect").onclick = () => {
@@ -634,11 +629,6 @@
         const response = await fetch("/api/status", {cache:"no-store",signal:AbortSignal.timeout(3000)});
         if (response.ok) {
           const info = await response.json();
-          if (info.team === true && typeof info.token === "string") {
-            teamToken = info.token;
-            $("linkTeam").disabled = false;
-            $("teamHint").textContent = "Both people choose Join private demo. Each change saves just the example number and version in the private demo-sync branch under your signed-in GitHub account. Updates are checked every 15 seconds until you disconnect or close the page.";
-          }
           if (info.qwen && typeof info.token === "string") {
             token = info.token;
             version = info.model === "v3" ? "v3" : "v2";

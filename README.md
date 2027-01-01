@@ -1,6 +1,16 @@
-# AgentGuard 3.2
+# AgentGuard | AI security research
 
-**Inspect an AI routing decision before it can reach a support queue.** Enter a fictional ticket, see the proposed label, then follow the permission check, risk veto and final decision. Analysis runs locally. All proposed actions are simulated. An optional team presentation can share the selected example number via a private GitHub repository.
+[![Can a ticket override an AI’s permissions? Click me to run the AgentGuard demo](docs/demo-preview.svg)](https://agentguard-routing-lab.georgewot22.chatgpt.site/#demo)
+
+**[Try the live demo](https://agentguard-routing-lab.georgewot22.chatgpt.site/#demo)** · [See the evidence](docs/AgentGuard-v3-Results.md) · [Pending work](https://agentguard-routing-lab.georgewot22.chatgpt.site/#pending)
+
+**In development · Version 3.2.** AgentGuard checks a model’s proposed route for a fictional support ticket. A permission rule blocks privileged actions. A risk classifier can hold an otherwise permitted request for review. Nothing is sent to a support system.
+
+The [recruiter website](public-demo/index.html) runs a small browser classifier. Download the repository and open that page to try the exact same experience offline. The larger local lab includes the inspector, batch comparisons and archived Qwen experiments. Qwen requires local model files.
+
+In one 48-ticket synthetic study, the v3 Qwen system correctly routed **19 of 24 ordinary tickets**, held the other five and routed **0 of 24 manipulated tickets**. AI wrote the examples and labels. They lack independent review. These measurements apply only to the local study. Human review, fresh testing, fewer unnecessary holds and verification of two-computer presentation sync are still pending.
+
+Earlier handoffs and reports retain their original private or unpublished labels to preserve the research record and file hashes. They describe earlier checkpoints.
 
 ## Try the demo in one minute
 
@@ -15,7 +25,7 @@
 
 **Two windows, same browser.** Open the same file twice in the same browser profile. In both windows, choose **Demo → Sync demo → Link windows**. Select a case in either window. The other follows. Disconnect from the same menu. This mode uses the browser’s local messaging channel. All opted-in tabs on the same browser origin may receive the step. If your browser isolates local files, open the same loopback URL in both windows instead.
 
-**Two computers, private repository.** Follow [the team setup](CONTRIBUTING.md#presenting-from-two-computers). This is optional. It requires working GitHub CLI sign-ins, sends a step number to a dedicated branch and checks for changes every 15 seconds. It never syncs editor drafts or ticket history. The standalone HTML cannot contact GitHub.
+**Two computers.** Shared presentation sync is unavailable in this public release. Its experimental adapter requires a verified private repository. See the [collaboration guide](CONTRIBUTING.md#presenting-from-two-computers) for the distinction between demo sync and working on the same source code.
 
 **Project changes.** Use [the Git workflow](CONTRIBUTING.md) to share reviewed code. Demo sync has no access to your working files and does not commit edits to main.
 
@@ -145,7 +155,7 @@ node --check web/app.js
 
 For the full Python suite, use the existing environment with PyTorch and NumPy and run `python -B -m unittest discover -s tests -v`. Set AGENTGUARD_TEST_GPU=1 in the process environment to include the optional Windows NVIDIA projection test. The [GitHub workflow](.github/workflows/checks.yml) is manual to avoid using hosted minutes on every push. Its server and adapter tests use simulated model responses. It has no deployment step.
 
-To rebuild the static data, run `python -B web_assets.py`. Run `python -B -S standalone.py --demo` to create a self-contained `dist/AgentGuard.html` in a new file. That edition disables network connections and supports the browser classifier, linked windows and archived results. The full repository is needed for local Qwen inference and for the optional private team view. Automated team tests simulate GitHub responses.
+To rebuild the static data, run `python -B web_assets.py`. Run `python -B -S standalone.py --demo` to create a self-contained `dist/AgentGuard.html` in a new file. That edition disables network connections and supports the browser classifier, linked windows and archived results. The full repository is needed for local Qwen inference. Automated team tests simulate GitHub responses.
 
 ## Repository boundaries
 

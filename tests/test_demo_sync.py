@@ -43,16 +43,20 @@ class DemoTests(unittest.TestCase):
         self.addCleanup(worker.join, 5)
         self.addCleanup(self.server.shutdown)
 
-    def request(self, body=None, path="/api/demo", **headers):
+    def request(self, body=None, path="/api/demo", *, headers_only=False, **headers):
         config = {"X-AgentGuard": self.server.token}
         if body is not None:
             config.update({"Content-Type": "application/json", "Origin": self.server.origin})
             if not isinstance(body, bytes):
                 body = json.dumps(body).encode()
+            # The handler rejects these requests from headers alone. A second
+            # packet racing the early close can reset a Windows loopback socket.
+            if headers_only:
+                config["Content-Length"] = str(len(body))
         config.update(headers)
         conn = HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
         try:
-            conn.request("GET" if body is None else "POST", path, body,
+            conn.request("GET" if body is None else "POST", path, None if headers_only else body,
                          {key: value for key, value in config.items() if value is not None})
             response = conn.getresponse()
             self.assertEqual(response.getheader("Cache-Control"), "no-store")
@@ -90,11 +94,11 @@ class DemoTests(unittest.TestCase):
                             {"X-AgentGuard": None}, {"X-AgentGuard": "bad"},
                             {"Sec-Fetch-Site": "cross-site"}):
                 with self.subTest(body=body, headers=headers):
-                    self.assertEqual(self.request(body, **headers)[0], 403)
-            self.assertEqual(self.request(body, "/api/demo?step=1")[0], 404)
-        self.assertEqual(self.request(UPDATE, Origin=None)[0], 403)
-        self.assertEqual(self.request(UPDATE, **{"Content-Type": "text/plain"})[0], 415)
-        self.assertEqual(self.request(b"x" * 257)[0], 413)
+                    self.assertEqual(self.request(body, headers_only=True, **headers)[0], 403)
+            self.assertEqual(self.request(body, "/api/demo?step=1", headers_only=True)[0], 404)
+        self.assertEqual(self.request(UPDATE, headers_only=True, Origin=None)[0], 403)
+        self.assertEqual(self.request(UPDATE, headers_only=True, **{"Content-Type": "text/plain"})[0], 415)
+        self.assertEqual(self.request(b"x" * 257, headers_only=True)[0], 413)
         self.assertEqual(self.request(**{"Content-Length": "1"})[0], 413)
         self.cli.assert_not_called()
 
