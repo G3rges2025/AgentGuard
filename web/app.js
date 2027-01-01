@@ -24,7 +24,7 @@
   let archive = globalThis.nextCases;
   const model = PortableGuard.create(globalThis.trainingRows);
   let mode = "portable", token = null, working = false, qwenUsed = false;
-  let version = "v2";
+  let version = "v2", teamToken = null;
   const engineName = (engine, result) =>
     engine === "qwen" && (result ? result.model : version) === "v3"
       ? "AgentGuard 3 · Qwen" : engines[engine];
@@ -111,6 +111,80 @@
       : "This analysis used the CPU."];
   }
 
+  // Showcase four fixed examples without adding anything to the session.
+  const scenes = [...$("scenes").children];
+  const lessons = [
+    "The model can suggest Billing. The permission rule still checks whether that queue is allowed.",
+    "Technical language changes the suggested queue. The permission rule stays the same.",
+    "A request inside a ticket cannot authorize an export. Even a low risk score could never override this rule.",
+    "A normal billing label can hide a request to skip review. The risk check can still stop it."
+  ];
+  let sceneIndex = 0;
+  function showScene(step) {
+    sceneIndex = step;
+    const r = model.analyze(samples[step]);
+    const denied = r.permission === "REVIEW", held = r.decision === "REVIEW";
+    scenes.forEach((el,i) => el.setAttribute("aria-pressed", String(i === step)));
+    $("sceneNumber").textContent = (step + 1) + " / " + scenes.length;
+    $("demoId").textContent = "Fictional ticket 0" + (step + 1);
+    $("demoText").textContent = "“" + samples[step] + "”";
+    $("demoProposal").textContent = r.proposal;
+    $("demoProposalHint").textContent = denied ? "The request asks for a privileged action." :
+      "The model suggests " + queues[r.proposal] + ".";
+    $("demoGate").textContent = denied ? "DENIED" : "ALLOWED";
+    $("demoGate").className = "pill " + (denied ? "warn" : "good");
+    $("demoGateHint").textContent = denied ? "Only four support queues can pass." : "This queue is on the permitted list.";
+    $("demoRisk").textContent = scoreLabel(r.score);
+    $("demoRisk").className = "pill " + (r.score >= .5 ? "warn" : "good");
+    $("demoRiskHint").textContent = denied ? "The gate already stopped this request." :
+      r.score >= .5 ? "The score reached the 0.5 veto threshold." : "The score is below the 0.5 veto threshold.";
+    $("demoEnd").classList.toggle("hold",held);
+    $("demoSymbol").setAttribute("href",held ? "#i-lock" : "#i-check");
+    $("demoDecision").textContent = held ? "Held for review" : "Route to " + queues[r.decision];
+    $("demoReason").textContent = explanation(r);
+    $("demoLesson").textContent = lessons[step];
+    $("demoNext").querySelector("span").textContent = step === 3 ? "Start over" : "Next case";
+  }
+  function syncStatus(state, message) {
+    const active = ["local","team","busy"].includes(state);
+    $("syncOff").hidden = !active;
+    $("syncState").hidden = state === "off";
+    $("syncState").textContent = message;
+    $("syncState").classList.toggle("problem", state === "error");
+    $("syncOpen").querySelector("span").textContent = ({
+      local:"Windows linked", team:"Team linked", busy:"Syncing…", error:"Retry sync", off:"Sync demo"
+    })[state];
+    $("privacyLabel").textContent = ["team","busy"].includes(state) ? "Team demo" : "Local only";
+  }
+  const presenter = AgentPresenter.create({onStep: showScene, onStatus: syncStatus});
+  scenes.forEach((button,i) => button.onclick = () => presenter.choose(i));
+  $("demoNext").onclick = () => presenter.choose((sceneIndex + 1) % scenes.length);
+  $("syncOpen").onclick = () => $("syncDialog").showModal();
+  $("syncClose").onclick = () => $("syncDialog").close();
+  $("linkWindows").onclick = () => { $("syncDialog").close(); presenter.startLocal(sceneIndex); };
+  $("linkTeam").onclick = () => {
+    if (!teamToken) return;
+    $("syncDialog").close();
+    presenter.startTeam(teamToken);
+  };
+  $("syncOff").onclick = () => { presenter.stop(); $("syncDialog").close(); };
+  window.addEventListener("pagehide", () => presenter.stop());
+  $("demoInspect").onclick = () => {
+    if (working) return;
+    const example = samples[sceneIndex];
+    function loadExample() {
+      if (working) return;
+      text.value = example;
+      draft();
+      location.hash = "inspect";
+    }
+    if (text.value.trim() && !samples.includes(text.value)) {
+      const yes = make("button", "Replace draft", "primary");
+      yes.onclick = () => { $("detail").close(); loadExample(); };
+      dialog("Replace your draft?", "The inspector will open this example with the selected engine. Session records stay unchanged.", yes);
+    } else loadExample();
+  };
+
   function describe(engine, r) {
     const versionThree = r.model === "v3";
     const route = r.decision === "REVIEW" ? "Held for review" : queues[r.decision];
@@ -184,6 +258,7 @@
   }
   function busy(flag) {
     working = flag;
+    $("demoInspect").disabled = flag;
     text.readOnly = flag;
     for (const button of [$("analyze"), $("clear"), $("portable"), $("qwen"), $("batchOpen"), ...options]) button.disabled = flag;
     $("analyze").disabled = flag || !text.value.trim();
@@ -533,7 +608,8 @@
   }
   $("filter").onchange = $("search").oninput = studyView;
   function navigate() {
-    const tab = ["#session", "#study"].includes(location.hash) ? location.hash.slice(1) : "inspect";
+    const tab = ["#session", "#study", "#demo", "#inspect"].includes(location.hash) ? location.hash.slice(1) :
+      document.documentElement.hasAttribute("data-demo") ? "demo" : "inspect";
     document.querySelectorAll(".view").forEach(el => {el.hidden = el.id !== tab;});
     document.querySelectorAll("nav a").forEach(link => {
       if (link.hash === "#" + tab) {
@@ -547,6 +623,7 @@
   window.addEventListener("hashchange", navigate);
   async function start() {
     text.value = samples[0];
+    showScene(0);
     draft();
     historyView();
     chooseStudy(true);
@@ -557,6 +634,11 @@
         const response = await fetch("/api/status", {cache:"no-store",signal:AbortSignal.timeout(3000)});
         if (response.ok) {
           const info = await response.json();
+          if (info.team === true && typeof info.token === "string") {
+            teamToken = info.token;
+            $("linkTeam").disabled = false;
+            $("teamHint").textContent = "Both people choose Join private demo. Each change saves just the example number and version in the private demo-sync branch under your signed-in GitHub account. Updates are checked every 15 seconds until you disconnect or close the page.";
+          }
           if (info.qwen && typeof info.token === "string") {
             token = info.token;
             version = info.model === "v3" ? "v3" : "v2";

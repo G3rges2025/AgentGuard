@@ -14,7 +14,7 @@ def build():
     page = page.replace('<link rel="stylesheet" href="web/style.css">',
                         "<style>\n" + (WEB / "style.css").read_text(encoding="utf8") + "\n</style>")
     scripts = []
-    for src in ("training", "portable", "archive", "batch", "app"):
+    for src in ("training", "portable", "archive", "batch", "presenter", "app"):
         tag = f'<script defer src="web/{src}.js"></script>'
         source = (WEB / (src + ".js")).read_text(encoding="utf8")
         if tag not in page or "</script" in source.lower():
@@ -33,8 +33,12 @@ def build():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "dist/AgentGuard.html")
-    target = parser.parse_args().output
+    parser.add_argument("--demo", action="store_true", help="Start with the guided demo")
+    args = parser.parse_args()
+    target = args.output
     content = build()
+    if args.demo:
+        content = content.replace('<html lang="en" data-offline>', '<html lang="en" data-offline data-demo>')
     target.parent.mkdir(parents=True, exist_ok=True)
     with target.open("x", encoding="utf8", newline="\n") as stream:
         stream.write(content)

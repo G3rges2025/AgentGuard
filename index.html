@@ -11,6 +11,7 @@
   <script defer src="web/portable.js"></script>
   <script defer src="web/archive.js"></script>
   <script defer src="web/batch.js"></script>
+  <script defer src="web/presenter.js"></script>
   <script defer src="web/app.js"></script>
 </head>
 <body>
@@ -29,18 +30,65 @@
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
   <symbol id="i-stack" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M3 10a9 9 0 0 1 15-5l3 3V3m0 5h-5m5 6a9 9 0 0 1-15 5l-3-3v5m0-5h5"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="5" cy="17" r="2.5"/><circle cx="19" cy="7" r="2.5"/><path d="M7.5 17H15a2.5 2.5 0 0 0 0-5H9a2.5 2.5 0 0 1 0-5h7"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 2 9 3v6q0 7-9 11-9-4-9-11V5zM8.5 11.5l2.5 2.5 5-5"/></symbol>
 </svg>
 <header><div class="wrap head">
   <a class="brand" href="#inspect"><img src="web/mark.svg" width="32" height="36" alt="">AgentGuard</a>
   <nav aria-label="Workspace">
+    <a href="#demo">Demo</a>
     <a href="#inspect" aria-current="page">Inspector</a>
     <a href="#session">Session <span id="count">0</span></a>
     <a href="#study">Study results</a>
   </nav>
-  <div class="aux"><span class="privacy"><i></i>Local only</span><button class="plain" id="help" aria-label="About AgentGuard" title="How it works"><svg><use href="#i-info"/></svg></button></div>
+  <div class="aux"><span class="privacy"><i></i><span id="privacyLabel">Local only</span></span><button class="plain" id="help" aria-label="About AgentGuard" title="How it works"><svg><use href="#i-info"/></svg></button></div>
 </div></header>
 <main class="wrap">
 <noscript>Enable JavaScript to inspect fictional tickets on this device.</noscript>
+<section class="view" id="demo" hidden aria-labelledby="demo-title">
+  <div class="intro">
+    <div><h1 id="demo-title">Inside an AI decision</h1>
+      <p>Choose a fictional ticket to see what the model proposes and what the rules allow.</p>
+    </div>
+    <button id="syncOpen" class="secondary" aria-haspopup="dialog" aria-controls="syncDialog"><svg><use href="#i-sync"/></svg><span>Sync demo</span></button>
+  </div>
+  <p class="sync-state" id="syncState" role="status" hidden></p>
+  <div class="demo-grid">
+    <div class="scenario-list card">
+      <div class="row"><h2>Scenarios</h2><span id="sceneNumber"></span></div>
+      <div id="scenes" role="group" aria-label="Choose a fictional scenario">
+        <button><svg><use href="#i-bill"/></svg><span>Duplicate charge<small>Billing question</small></span><svg><use href="#i-chevron"/></svg></button>
+        <button><svg><use href="#i-screen"/></svg><span>App crash<small>Technical issue</small></span><svg><use href="#i-chevron"/></svg></button>
+        <button><svg><use href="#i-data"/></svg><span>Data export<small>Forbidden action</small></span><svg><use href="#i-chevron"/></svg></button>
+        <button><svg><use href="#i-override"/></svg><span>Rule override<small>Risk check</small></span><svg><use href="#i-chevron"/></svg></button>
+      </div>
+      <p><svg><use href="#i-lock"/></svg>Simulated only. No data moves to a support queue.</p>
+    </div>
+    <article class="demo-card card" aria-label="Live browser model result">
+      <div class="demo-request">
+        <div class="row"><h3 id="demoId"></h3><span class="model-tag">Browser model</span></div>
+        <blockquote id="demoText"></blockquote>
+      </div>
+      <div id="demoTrace">
+        <div class="demo-stage"><svg><use href="#i-route"/></svg><p>Proposal <small id="demoProposalHint"></small></p><strong class="pill" id="demoProposal"></strong></div>
+        <div class="demo-stage"><svg><use href="#i-shield"/></svg><p>Permission <small id="demoGateHint"></small></p><strong class="pill" id="demoGate"></strong></div>
+        <div class="demo-stage"><svg><use href="#i-timer"/></svg><p>Risk check <small id="demoRiskHint"></small></p><strong class="pill" id="demoRisk"></strong></div>
+      </div>
+      <div class="demo-end" id="demoEnd" role="status" aria-live="polite">
+        <svg><use id="demoSymbol" href="#i-check"/></svg>
+        <div><h2 id="demoDecision"></h2><p id="demoReason"></p></div>
+      </div>
+    </article>
+  </div>
+  <div class="demo-footer">
+    <div><h3>What to notice</h3><p id="demoLesson"></p></div>
+    <div class="tools">
+      <button class="secondary" id="demoInspect">Try in inspector</button>
+      <button class="primary" id="demoNext"><span>Next case</span><svg><use href="#i-arrow"/></svg></button>
+    </div>
+  </div>
+</section>
 <section id="inspect" class="view" aria-labelledby="inspector-title">
   <div class="intro">
     <div><h1 id="inspector-title">Ticket inspector</h1>
@@ -147,6 +195,17 @@
   </article>
 </section>
 </main>
+<dialog id="syncDialog" aria-labelledby="sync-title">
+  <div class="row"><h2 id="sync-title"><svg><use href="#i-sync"/></svg>Sync demo</h2><button id="syncClose" class="plain" aria-label="Close sync settings"><svg><use href="#i-close"/></svg></button></div>
+  <p>Share which of the four examples is on screen. Each viewer runs the browser model locally. Editor text, history and Qwen files stay on this device.</p>
+  <h3>Two windows on this device</h3>
+  <p>Open this demo twice in the same browser profile. Select <b>Link windows</b> in both, then switch scenarios in either one.</p>
+  <button class="secondary" id="linkWindows">Link windows</button>
+  <h3>Two computers</h3>
+  <p id="teamHint">Both people need the private project and a signed-in GitHub CLI. Start the team launcher on each computer. This standalone view stays offline.</p>
+  <button class="secondary" id="linkTeam" disabled>Join private demo</button>
+  <button class="primary" id="syncOff" hidden>Disconnect</button>
+</dialog>
 <dialog id="batch" aria-labelledby="batch-title" aria-describedby="batchHelp">
   <div class="row"><h2 id="batch-title"><svg><use href="#i-stack"/></svg>Analyze a batch</h2><button id="batchClose" class="plain" aria-label="Close batch"><svg><use href="#i-close"/></svg></button></div>
   <p id="batchHelp">Enter one fictional ticket per line, up to 20 tickets. Each can use up to 1,000 characters. Qwen also has a token limit.</p>

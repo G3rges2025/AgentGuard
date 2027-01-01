@@ -27,9 +27,10 @@ jobs:
       - name: Test the local server and adapter without loading Qwen
         run: |
           python -B -S -m unittest discover -s tests -p test_server.py
+          python -B -S -m unittest discover -s tests -p test_demo_sync.py
           python -B -S -m unittest discover -s tests -p test_console_engine.py
           python -B -S -m unittest discover -s tests -p 'test_next*.py'
       - name: Test the portable classifier and batch queue and check browser syntax
         run: |
-          node --test web/portable.test.cjs web/batch.test.cjs
+          node --test web/portable.test.cjs web/batch.test.cjs web/presenter.test.cjs
           node --check web/app.js

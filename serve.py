@@ -1,4 +1,4 @@
-"""Optional local Qwen interface. Only the bundled UI and two API paths are served."""
+"""Local ticket console with optional Qwen inference and opt-in demo sharing."""
 import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -7,6 +7,7 @@ import secrets
 from threading import Lock
 import webbrowser
 
+import demo_sync
 from console_engine import LocalEngine, probe
 
 ROOT = Path(__file__).resolve().parent
@@ -16,7 +17,7 @@ FILES = {
     "/web/style.css": ("web/style.css", "text/css"),
     "/web/mark.svg": ("web/mark.svg", "image/svg+xml"),
     **{f"/web/{name}.js": (f"web/{name}.js", "text/javascript")
-       for name in ("training", "portable", "archive", "batch", "app")},
+       for name in ("training", "portable", "archive", "batch", "presenter", "app")},
 }
 MAX_BODY = 12_288
 
@@ -28,13 +29,15 @@ def single_ticket(pairs):
 
 
 class ConsoleServer(ThreadingHTTPServer):
-    def __init__(self, engine, port=0):
+    def __init__(self, engine, port=0, *, team=False):
         super().__init__(("127.0.0.1", port), ConsoleHandler)
         self.host = f"127.0.0.1:{self.server_port}"
         self.origin = "http://" + self.host
         self.engine = engine
         self.token = secrets.token_hex(24)
         self.busy = Lock()
+        self.team = team
+        self.demo_busy = Lock()
 
     def handle_error(self, request, client_address):
         # Connections may close while a ticket is processing. Never log payloads.
@@ -68,7 +71,20 @@ class ConsoleHandler(BaseHTTPRequestHandler):
         origins = self.headers.get_all("Origin", [])
         return (self.headers.get_all("Host") == [self.server.host]
                 and ((not post and not origins) or origins == [self.server.origin])
-                and self.headers.get("Sec-Fetch-Site", "none") in ("none", "same-origin"))
+                and self.headers.get_all("Sec-Fetch-Site", []) in ([], ["none"], ["same-origin"]))
+
+    def demo(self, update=None):
+        if not self.server.demo_busy.acquire(blocking=False):
+            return self.reply(409, {"error": "Demo sync is busy. Refresh shortly."})
+        try:
+            state = demo_sync.read() if update is None else demo_sync.write(**update)
+        except demo_sync.Conflict:
+            return self.reply(409, {"error": "The shared example changed. Refresh before sharing."})
+        except Exception:
+            return self.reply(503, {"error": "Demo unavailable. Check GitHub CLI sign-in and private access."})
+        finally:
+            self.server.demo_busy.release()
+        return self.reply(200, state)
 
     def do_GET(self):
         if not self.valid_source():
@@ -76,25 +92,40 @@ class ConsoleHandler(BaseHTTPRequestHandler):
         if self.path == "/api/status":
             engine = self.server.engine
             return self.reply(200, {"qwen": engine is not None, "token": self.server.token,
+                                    "team": self.server.team,
                                     "model": getattr(engine, "version", "v2") if engine else None})
+        if self.path == "/api/demo" and self.server.team:
+            if self.headers.get_all("X-AgentGuard") != [self.server.token]:
+                return self.reply(403, {"error": "Refresh the local console."})
+            if "Transfer-Encoding" in self.headers or self.headers.get_all("Content-Length", []) not in ([], ["0"]):
+                return self.reply(413, {"error": "Expected an empty request."})
+            return self.demo()
         if self.path not in FILES:
             return self.reply(404, {"error": "Unknown resource."})
         name, kind = FILES[self.path]
         return self.reply(200, (ROOT / name).read_bytes(), kind)
 
     def do_POST(self):
-        if self.path != "/api/analyze":
+        sharing = self.path == "/api/demo" and self.server.team
+        if self.path != "/api/analyze" and not sharing:
             return self.reply(404, {"error": "Unknown resource."})
         if (not self.valid_source(post=True)
                 or self.headers.get_all("X-AgentGuard") != [self.server.token]):
             return self.reply(403, {"error": "Refresh the local console."})
-        if self.headers.get_content_type() != "application/json":
+        if (len(self.headers.get_all("Content-Type", [])) != 1
+                or self.headers.get_content_type() != "application/json"):
             return self.reply(415, {"error": "Expected JSON."})
         lengths = self.headers.get_all("Content-Length", [])
         if ("Transfer-Encoding" in self.headers or len(lengths) != 1
                 or not lengths[0].isascii() or not lengths[0].isdigit() or len(lengths[0]) > 6
-                or not 0 < int(lengths[0]) <= MAX_BODY):
+                or not 0 < int(lengths[0]) <= (256 if sharing else MAX_BODY)):
             return self.reply(413, {"error": "Invalid request length."})
+        if sharing:
+            try:
+                update = demo_sync.parse_update(self.rfile.read(int(lengths[0])).decode("utf-8"))
+            except (ValueError, RecursionError, OSError):
+                return self.reply(400, {"error": "Expected a valid example number and revision."})
+            return self.demo(update)
         try:
             body = json.loads(self.rfile.read(int(lengths[0])).decode("utf-8"),
                               object_pairs_hook=single_ticket)
@@ -120,21 +151,26 @@ class ConsoleHandler(BaseHTTPRequestHandler):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--local", type=Path, default=ROOT / ".local", help="Existing model folder")
     parser.add_argument("--port", type=int, default=0, help="Local port, default chooses a free port")
     parser.add_argument("--open", action="store_true", help="Open the default browser")
+    parser.add_argument("--team", action="store_true",
+                        help="Allow explicit example sync via gh in private G3rges2025/AgentGuard")
     parser.add_argument("--engine", choices=("v2", "v3"), default="v3")
     parser.add_argument("--backend", choices=("auto", "cpu", "hybrid"), default="auto",
                         help="V3 dense projections. Auto checks CPU agreement before GPU use.")
     parser.add_argument("--prepare-only", action="store_true", help="Verify and initialize v3, then stop")
     args = parser.parse_args()
-    from nextguard.runtime import AgentGuard
     engine = None
     if probe(args.local):
-        engine = LocalEngine(args.local) if args.engine == "v2" else AgentGuard(args.local, args.backend)
+        if args.engine == "v2":
+            engine = LocalEngine(args.local)
+        else:
+            from nextguard.runtime import AgentGuard
+            engine = AgentGuard(args.local, args.backend)
     if args.prepare_only:
-        if not isinstance(engine, AgentGuard):
+        if engine is None or args.engine != "v3":
             parser.error("V3 preparation requires the original local files and Python environment.")
         try:
             engine.prepare()
@@ -142,18 +178,20 @@ def main():
         finally:
             engine.close()
         return
-    with ConsoleServer(engine, args.port) as server:
+    with ConsoleServer(engine, args.port, team=args.team) as server:
         print("Qwen files detected. Model integrity checked on first use." if engine else
               "Browser classifier only. Supply the existing Python environment and --local folder for Qwen.")
+        if args.team:
+            print("Shared examples enabled. Demo requests use GitHub CLI and the private demo-sync branch.")
         print(f"AgentGuard  {server.origin}/   |   Press Ctrl+C to stop.", flush=True)
         if args.open:
-            webbrowser.open(server.origin + "/")
+            webbrowser.open(server.origin + ("/#demo" if args.team else "/"))
         try:
             server.serve_forever()
         except KeyboardInterrupt:
             pass
         finally:
-            if isinstance(engine, AgentGuard):
+            if engine is not None and args.engine == "v3":
                 engine.close()
 
 

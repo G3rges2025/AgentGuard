@@ -1,17 +1,25 @@
-# AgentGuard 3
+# AgentGuard 3.2
 
-**Inspect an AI routing decision before it can reach a support queue.** Enter a fictional ticket, see the proposed label, then follow the permission check, risk veto and final decision. AgentGuard is an offline learning and evaluation tool. Every action is simulated.
+**Inspect an AI routing decision before it can reach a support queue.** Enter a fictional ticket, see the proposed label, then follow the permission check, risk veto and final decision. Analysis runs locally. All proposed actions are simulated. An optional team presentation can share the selected example number via a private GitHub repository.
 
 ## Try the demo in one minute
 
 1. Open the extracted folder and double-click **index.html**. The GitHub file view only displays source code. The browser demo works offline.
-2. Choose **Run batch** → **Load 4 examples** → **Analyze batch**.
-3. In **Session**, select **Forbidden actions** and open the request for a data export. See how the proposed `EXPORT` becomes `REVIEW`. Select **Show all** and compare the duplicate charge.
-4. Open **Study results** for recorded Qwen experiments, or read the [research report](docs/AgentGuard-v3-Results.md). The four examples demonstrate behavior. They do not measure accuracy.
+2. Open **Demo**. Select **Duplicate charge** to see a permitted billing route. Switch to **Data export** to see how the proposed `EXPORT` becomes `REVIEW`. **Rule override** demonstrates how a permitted queue can still be stopped by the risk check.
+3. Choose **Try in inspector** to edit an example and click **Analyze ticket**. To compare all four, choose **Run batch** → **Load 4 examples** → **Analyze batch**. Open a result in **Session** to see the checks.
+4. Open **Study results** for recorded Qwen experiments, or read the [research report](docs/AgentGuard-v3-Results.md). The guided demo uses the live browser classifier even when the inspector has Qwen selected. The four examples demonstrate behavior. They do not measure accuracy.
 
 **Scope** · This is a working research demo. Only use made-up tickets. The browser model is separate from Qwen. It can run on a second computer without copying the first computer's Python environment or model files. No action reaches a support system. [Working together on GitHub](CONTRIBUTING.md)
 
-## Review several requests with the 3.1 interface
+## Present together
+
+**Two windows, same browser.** Open the same file twice in the same browser profile. In both windows, choose **Demo → Sync demo → Link windows**. Select a case in either window. The other follows. Disconnect from the same menu. This mode uses the browser’s local messaging channel. All opted-in tabs on the same browser origin may receive the step. If your browser isolates local files, open the same loopback URL in both windows instead.
+
+**Two computers, private repository.** Follow [the team setup](CONTRIBUTING.md#presenting-from-two-computers). This is optional. It requires working GitHub CLI sign-ins, sends a step number to a dedicated branch and checks for changes every 15 seconds. It never syncs editor drafts or ticket history. The standalone HTML cannot contact GitHub.
+
+**Project changes.** Use [the Git workflow](CONTRIBUTING.md) to share reviewed code. Demo sync has no access to your working files and does not commit edits to main.
+
+## Review several requests
 
 Choose an engine in **Inspector** before opening **Run batch**. Paste up to 20 fictional tickets, one per line. Blank lines are skipped. Each ticket can contain at most 1,000 characters, and Qwen also has a prompt token limit. Input checks run before the first request. The app processes one ticket at a time through the same checks as a single analysis.
 
@@ -129,14 +137,15 @@ python -B -S audit_v3.py
 python -B -S -m unittest discover -s tests -p 'test_next*.py'
 python -B -S web_assets.py --check
 python -B -S -m unittest discover -s tests -p test_server.py
+python -B -S -m unittest discover -s tests -p test_demo_sync.py
 python -B -S -m unittest discover -s tests -p test_console_engine.py
-node --test web/portable.test.cjs web/batch.test.cjs
+node --test web/portable.test.cjs web/batch.test.cjs web/presenter.test.cjs
 node --check web/app.js
 ```
 
 For the full Python suite, use the existing environment with PyTorch and NumPy and run `python -B -m unittest discover -s tests -v`. Set AGENTGUARD_TEST_GPU=1 in the process environment to include the optional Windows NVIDIA projection test. The [GitHub workflow](.github/workflows/checks.yml) is manual to avoid using hosted minutes on every push. Its server and adapter tests use simulated model responses. It has no deployment step.
 
-To rebuild the static data, run `python -B web_assets.py`. Run `python -B standalone.py` to create a self-contained `dist/AgentGuard.html` in a new file. That edition disables all connections and supports the browser classifier and archived results. The full repository is needed for local Qwen inference.
+To rebuild the static data, run `python -B web_assets.py`. Run `python -B -S standalone.py --demo` to create a self-contained `dist/AgentGuard.html` in a new file. That edition disables network connections and supports the browser classifier, linked windows and archived results. The full repository is needed for local Qwen inference and for the optional private team view. Automated team tests simulate GitHub responses.
 
 ## Repository boundaries
 
