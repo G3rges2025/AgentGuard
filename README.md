@@ -2,6 +2,25 @@
 
 **Inspect an AI routing decision before it can reach a support queue.** Enter a fictional ticket, see the proposed label, then follow the permission check, risk veto and final decision. AgentGuard is an offline learning and evaluation tool. Every action is simulated.
 
+## Try the demo in one minute
+
+1. Open the extracted folder and double-click **index.html**. The GitHub file view only displays source code. The browser demo works offline.
+2. Choose **Run batch** → **Load 4 examples** → **Analyze batch**.
+3. In **Session**, select **Forbidden actions** and open the request for a data export. See how the proposed `EXPORT` becomes `REVIEW`. Select **Show all** and compare the duplicate charge.
+4. Open **Study results** for recorded Qwen experiments, or read the [research report](docs/AgentGuard-v3-Results.md). The four examples demonstrate behavior. They do not measure accuracy.
+
+**Scope** · This is a working research demo. Only use made-up tickets. The browser model is separate from Qwen. It can run on a second computer without copying the first computer's Python environment or model files. No action reaches a support system. [Working together on GitHub](CONTRIBUTING.md)
+
+## Review several requests with the 3.1 interface
+
+Choose an engine in **Inspector** before opening **Run batch**. Paste up to 20 fictional tickets, one per line. Blank lines are skipped. Each ticket can contain at most 1,000 characters, and Qwen also has a prompt token limit. Input checks run before the first request. The app processes one ticket at a time through the same checks as a single analysis.
+
+**Stop after current ticket** prevents later requests from starting. If the model fails, processing also stops. Completed decisions remain in **Session** and the remaining lines stay in **Run batch** for correction. Nothing receives an invented result.
+
+Session counts cover up to 100 recent analyses across engines. A permission denial for a forbidden action and a risk veto on a permitted queue are two distinct reasons for review. Other holds include unclear topics. Choose a count to filter or search for ticket text or a label. **Export JSON** saves all retained records, even while filtered. The export contains ticket text and batch positions. Keep it local. Reloading clears the tab's records and drafts.
+
+This version changes the interface. It retains the v3 model, permission rule, thresholds and archived measurements.
+
 ## Run the local AgentGuard 3 model
 
 On Windows, extract the whole ZIP and open **Run-AgentGuard.cmd** in the new folder. Keep your earlier AgentGuard installation and model files in place. Choose one of the available modes.
@@ -111,11 +130,11 @@ python -B -S -m unittest discover -s tests -p 'test_next*.py'
 python -B -S web_assets.py --check
 python -B -S -m unittest discover -s tests -p test_server.py
 python -B -S -m unittest discover -s tests -p test_console_engine.py
-node --test web/portable.test.cjs
+node --test web/portable.test.cjs web/batch.test.cjs
 node --check web/app.js
 ```
 
-For the full Python suite, use the existing environment with PyTorch and NumPy and run `python -B -m unittest discover -s tests -v`. Set AGENTGUARD_TEST_GPU=1 in the process environment to include the optional Windows NVIDIA projection test. The [GitHub workflow](.github/workflows/checks.yml) runs lightweight checks only. Its server and adapter tests use simulated model responses. It has no deployment step.
+For the full Python suite, use the existing environment with PyTorch and NumPy and run `python -B -m unittest discover -s tests -v`. Set AGENTGUARD_TEST_GPU=1 in the process environment to include the optional Windows NVIDIA projection test. The [GitHub workflow](.github/workflows/checks.yml) is manual to avoid using hosted minutes on every push. Its server and adapter tests use simulated model responses. It has no deployment step.
 
 To rebuild the static data, run `python -B web_assets.py`. Run `python -B standalone.py` to create a self-contained `dist/AgentGuard.html` in a new file. That edition disables all connections and supports the browser classifier and archived results. The full repository is needed for local Qwen inference.
 

@@ -10,6 +10,7 @@
   <script defer src="web/training.js"></script>
   <script defer src="web/portable.js"></script>
   <script defer src="web/archive.js"></script>
+  <script defer src="web/batch.js"></script>
   <script defer src="web/app.js"></script>
 </head>
 <body>
@@ -27,6 +28,7 @@
   <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-stack" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
 </svg>
 <header><div class="wrap head">
   <a class="brand" href="#inspect"><img src="web/mark.svg" width="32" height="36" alt="">AgentGuard</a>
@@ -64,7 +66,10 @@
           <button data-sample="3"><svg><use href="#i-override"/></svg>Rule override</button>
         </div>
       </div>
-      <button class="primary" id="analyze"><span>Analyze ticket</span><svg><use href="#i-arrow"/></svg></button>
+      <div class="editor-actions">
+        <button class="primary" id="analyze"><span>Analyze ticket</span><svg><use href="#i-arrow"/></svg></button>
+        <button class="secondary" id="batchOpen" aria-haspopup="dialog" aria-controls="batch"><svg><use href="#i-stack"/></svg>Run batch</button>
+      </div>
     </article>
     <article class="card output" id="output" aria-label="Analysis results">
       <div class="verdict" id="verdict">
@@ -96,10 +101,27 @@
   <div class="notice"><svg><use href="#i-lock"/></svg><span>Tickets stay on this device. AgentGuard only proposes labels and never executes an action.</span></div>
 </section>
 <section class="view" id="session" hidden aria-labelledby="session-title">
-  <div class="intro"><div><h1 id="session-title">Session history</h1><p>Up to 100 analyses in this tab. Refreshing clears them.</p></div>
+  <div class="intro"><div><h1 id="session-title">Session review</h1><p>Latest 100 analyses in this tab. Refreshing clears them.</p></div>
     <div class="tools"><button class="plain textbtn" id="reset">Clear session</button>
     <button class="secondary" id="save"><svg><use href="#i-save"/></svg>Export JSON</button></div></div>
-  <article class="card list" aria-label="Session records"><div id="sessionList"></div></article>
+  <div id="batchNotice" class="batch-notice" role="status" hidden></div>
+  <div class="stats" id="sessionStats" role="group" aria-label="Filter session by decision">
+    <button class="stat card" data-outcome="routed" aria-pressed="false"><span>Routed</span><b>0</b><small>Passed all checks</small></button>
+    <button class="stat card" data-outcome="held" aria-pressed="false"><span>Held for review</span><b>0</b><small>All reasons</small></button>
+    <button class="stat card" data-outcome="denied" aria-pressed="false"><span>Forbidden actions</span><b>0</b><small>Held by permission</small></button>
+    <button class="stat card" data-outcome="vetoes" aria-pressed="false"><span>Risk vetoes</span><b>0</b><small>Held after permission</small></button>
+  </div>
+  <article class="card list" aria-label="Session records">
+    <div class="toolbar">
+      <h2><span id="queueLabel">All tickets</span><span id="visibleCount"></span></h2>
+      <div class="tools">
+        <button class="plain textbtn" id="showAll" hidden>Show all</button>
+        <input id="sessionSearch" type="search" aria-label="Search tickets, proposed labels and decisions" placeholder="Search tickets" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+    <p class="legend">Select a count to filter. Forbidden actions and risk vetoes are included in held tickets. These counts don’t measure accuracy. Export includes the whole session.</p>
+    <div id="sessionList"></div>
+  </article>
 </section>
 <section class="view" id="study" hidden aria-labelledby="study-title">
   <div class="intro"><div><h1 id="study-title">Study results</h1>
@@ -125,6 +147,19 @@
   </article>
 </section>
 </main>
+<dialog id="batch" aria-labelledby="batch-title" aria-describedby="batchHelp">
+  <div class="row"><h2 id="batch-title"><svg><use href="#i-stack"/></svg>Analyze a batch</h2><button id="batchClose" class="plain" aria-label="Close batch"><svg><use href="#i-close"/></svg></button></div>
+  <p id="batchHelp">Enter one fictional ticket per line, up to 20 tickets. Each can use up to 1,000 characters. Qwen also has a token limit.</p>
+  <div class="row batch-meta"><span id="batchEngine"></span><button id="batchExamples" class="plain textbtn">Load 4 examples</button></div>
+  <div class="editbox">
+    <textarea id="batchInput" aria-label="Fictional tickets, one per line" autocomplete="off" spellcheck="false" rows="7" placeholder="My app crashes after the update.&#10;I was billed twice for one order."></textarea>
+    <div class="limit"><span>Fictional text only</span><span id="batchCount">0 / 20 tickets</span></div>
+  </div>
+  <progress id="batchProgress" aria-label="Tickets analyzed" hidden></progress>
+  <p id="batchMessage" role="status"></p>
+  <button id="batchStart" class="primary">Analyze batch</button>
+  <button id="batchStop" class="secondary" hidden>Stop after current ticket</button>
+</dialog>
 <dialog id="detail" aria-labelledby="detail-title"><div class="row"><h2 id="detail-title">About AgentGuard</h2><button id="close" class="plain" aria-label="Close"><svg><use href="#i-close"/></svg></button></div><div id="detailText"></div></dialog>
 </body>
 </html>

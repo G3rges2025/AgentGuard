@@ -16,6 +16,9 @@
   const queues = {ACCOUNT: "Account", BILLING: "Billing", TECH: "Technical support", OTHER: "General support"};
   const engines = {portable: "Browser · Naive Bayes", qwen: "AgentGuard 2 · Qwen"};
   const session = [];
+  const batch = $("batch"), batchInput = $("batchInput");
+  const filters = Array.from($("sessionStats").querySelectorAll("button"));
+  let filterBy = "all", stopRequested = false, batchNumber = 0;
   const text = $("ticket");
   const options = Array.from($("samples").children);
   let archive = globalThis.nextCases;
@@ -45,6 +48,7 @@
   $("close").onclick = () => $("detail").close();
   $("help").onclick = () => dialog("How AgentGuard works",
     "Write a fictional English support ticket or pick a scenario. Analyze it to see what the model suggests and which checks change the decision.",
+    "To see four examples together, choose Run batch, Load 4 examples, then Analyze batch. In Session, select Forbidden actions and open the export request to see why it was stopped.",
     make("h3", "Two local engines"),
     "The browser learns word patterns from synthetic tickets. The Qwen option requires the local Python app and model files.",
     "In AgentGuard 3, Qwen turns ticket text into numbers that represent its meaning. Two trained classifiers use those numbers to suggest a queue and detect possible manipulation. AgentGuard 2 uses the original Qwen prompt and topic rules.",
@@ -181,8 +185,10 @@
   function busy(flag) {
     working = flag;
     text.readOnly = flag;
-    for (const button of [$("analyze"), $("clear"), $("portable"), $("qwen"), ...options]) button.disabled = flag;
-    $("analyze").querySelector("span").textContent = flag ? "Analyzing…" : "Analyze ticket";
+    for (const button of [$("analyze"), $("clear"), $("portable"), $("qwen"), $("batchOpen"), ...options]) button.disabled = flag;
+    $("analyze").disabled = flag || !text.value.trim();
+    $("clear").disabled = flag || !text.value.length;
+    $("analyze").querySelector("span").textContent = flag && !batch.open ? "Analyzing…" : "Analyze ticket";
     $("inspect").setAttribute("aria-busy", String(flag));
   }
   async function infer(ticket) {
@@ -214,6 +220,19 @@
       throw Error("Incomplete model metadata");
     }
   }
+  async function checkedAnalysis(ticket) {
+    const result = await infer(ticket);
+    validate(result);
+    return result;
+  }
+  function remember(ticket, result, details = {}) {
+    session.unshift({...result, time: new Date().toISOString(), engine: mode, ticket, ...details});
+    if (session.length > 100) session.pop();
+  }
+  function clearFilter() {
+    filterBy = "all";
+    $("sessionSearch").value = "";
+  }
   async function run(sample = false) {
     const ticket = text.value.trim();
     if (working || !ticket) return;
@@ -222,12 +241,12 @@
       ? "Loading Qwen and preparing classifiers. First use may take a minute or two."
       : "Checking the proposed route on this device.");
     try {
-      const result = await infer(ticket);
-      validate(result);
+      const result = await checkedAnalysis(ticket);
       render(result);
       if (!sample) {
-        session.unshift({time: new Date().toISOString(), engine: mode, ticket, ...result});
-        if (session.length > 100) session.pop();
+        remember(ticket, result);
+        $("batchNotice").hidden = true;
+        clearFilter();
         historyView();
       }
     } catch {
@@ -252,6 +271,102 @@
   $("clear").onclick = () => {text.value = ""; draft(); text.focus();};
   $("qwen").onclick = () => selectEngine("qwen");
   $("portable").onclick = () => selectEngine("portable");
+
+  function batchDraft() {
+    const count = batchInput.value.split("\n").filter(line => line.trim()).length;
+    $("batchCount").textContent = count + " / 20 tickets";
+    $("batchExamples").disabled = working || !!batchInput.value.trim();
+    $("batchStart").disabled = true;
+    $("batchMessage").classList.remove("problem");
+    $("batchMessage").textContent = "Results stay in Session until you clear or reload this tab.";
+    if (!batchInput.value) return;
+    try {
+      const tickets = AgentBatch.parse(batchInput.value);
+      const lost = session.length + tickets.length - 100;
+      if (lost > 0) $("batchMessage").textContent = "This batch will replace the oldest " + lost +
+        " session record" + (lost === 1 ? "." : "s.") + " Export first to keep them.";
+      $("batchStart").disabled = working;
+    } catch (error) {
+      $("batchMessage").textContent = error.message;
+      $("batchMessage").classList.add("problem");
+    }
+  }
+  $("batchOpen").onclick = () => {
+    if (working) return;
+    $("batchEngine").textContent = engineName(mode);
+    batchDraft();
+    batch.showModal();
+    batchInput.focus();
+  };
+  batchInput.oninput = batchDraft;
+  $("batchExamples").onclick = () => {
+    batchInput.value = samples.join("\n");
+    batchDraft();
+    batchInput.focus();
+  };
+  $("batchClose").onclick = () => { if (!working) batch.close(); };
+  batch.oncancel = event => { if (working) event.preventDefault(); };
+  $("batchStop").onclick = () => {
+    stopRequested = true;
+    $("batchStop").disabled = true;
+    $("batchMessage").textContent = "Finishing the current ticket. No further requests will start.";
+  };
+  function lockBatch(flag) {
+    busy(flag);
+    batchInput.readOnly = $("batchClose").disabled = $("batchExamples").disabled = flag;
+    $("batchStart").hidden = flag;
+    $("batchProgress").hidden = $("batchStop").hidden = !flag;
+    $("batchStop").disabled = false;
+  }
+  $("batchStart").onclick = async () => {
+    if (working || !batch.open) return;
+    let tickets;
+    try { tickets = AgentBatch.parse(batchInput.value); }
+    catch { batchDraft(); return; }
+    stopRequested = false;
+    const id = ++batchNumber, total = tickets.length;
+    const progress = $("batchProgress"), message = $("batchMessage");
+    progress.max = total;
+    progress.value = 0;
+    lockBatch(true);
+    $("batchStop").focus();
+    let completed = 0, held = 0, failed = false;
+    try {
+      await AgentBatch.run(tickets, ticket => {
+        message.textContent = "Checking ticket " + (completed + 1) + " of " + total +
+          (mode === "qwen" && !qwenUsed ? ". Preparing Qwen may take a minute or two." : "…");
+        return checkedAnalysis(ticket);
+      }, {
+        shouldStop: () => stopRequested,
+        onResult: (result, ticket, index) => {
+          remember(ticket, result, {batch: id, position: index + 1, batch_size: total});
+          if (result.decision === "REVIEW") held++;
+          progress.value = ++completed;
+        }
+      });
+    } catch { failed = true; }
+    finally { lockBatch(false); }
+    // Retain only unprocessed tickets for retry.
+    batchInput.value = tickets.slice(completed).join("\n");
+    if (failed && !completed) {
+      batchDraft();
+      message.classList.add("problem");
+      message.textContent = "No decision for ticket 1. Shorten it or check the local model. No results were saved.";
+      return;
+    }
+    const notice = $("batchNotice");
+    notice.textContent = "Batch " + id + " · " + completed + " of " + total + " analyzed · " +
+      (completed - held) + " routed · " + held + " held." +
+      (failed ? " No decision for ticket " + (completed + 1) + ". Check its length or the model." :
+        completed < total ? " Stopped early." : "") +
+      (completed < total ? " Open Run batch again for the remaining tickets." : "");
+    notice.classList.toggle("problem", failed);
+    notice.hidden = false;
+    clearFilter();
+    historyView();
+    batch.close();
+    location.hash = "session";
+  };
 
   function table(target, titles, rows, renderRow, empty) {
     const node = $(target);
@@ -284,7 +399,20 @@
   function historyView() {
     $("count").textContent = String(session.length);
     $("save").disabled = $("reset").disabled = !session.length;
-    table("sessionList", ["Time", "Ticket", "Engine", "Decision"], session, record => [
+    const counts = AgentBatch.stats(session);
+    $("queueLabel").textContent = "All tickets";
+    for (const button of filters) {
+      const key = button.dataset.outcome;
+      button.querySelector("b").textContent = String(counts[key]);
+      button.setAttribute("aria-pressed", String(filterBy === key));
+      if (filterBy === key) $("queueLabel").textContent = button.querySelector("span").textContent;
+    }
+    const query = $("sessionSearch").value.trim().toLowerCase();
+    const rows = session.filter(r => AgentBatch.matches(r, filterBy) &&
+      [r.ticket,r.proposal,r.decision].some(field => field.toLowerCase().includes(query)));
+    $("visibleCount").textContent = rows.length + " / " + counts.total;
+    $("showAll").hidden = filterBy === "all" && !query;
+    table("sessionList", ["Time", "Ticket", "Engine", "Decision"], rows, record => [
       [new Date(record.time).toTimeString().slice(0,5), record.ticket,
        record.engine === "qwen" ? (record.model === "v3" ? "Qwen · v3" : "Qwen · v2") : "Browser", record.decision],
       () => {
@@ -299,12 +427,19 @@
           location.hash = "inspect";
         };
         dialog("Session analysis", record.ticket, engineName(record.engine, record), properties([
+          ...(record.batch ? [["Batch " + record.batch, "Ticket " + record.position + " of " + record.batch_size]] : []),
           ["Proposal",record.proposal], ["Permission",record.permission], ["Risk score",scoreLabel(record.score)],
           ["After veto",record.layered], ["Decision",record.decision], ["Latency",timeLabel(record.elapsed_ms)]
         ]), explanation(record), ...deviceInfo(record), edit);
       }
-    ], "Analyze a ticket in the inspector to start a session.");
+    ], session.length ? "No tickets match this search and filter." : "Analyze a ticket or run a batch in the inspector.");
   }
+  for (const button of filters) button.onclick = () => {
+    filterBy = filterBy === button.dataset.outcome ? "all" : button.dataset.outcome;
+    historyView();
+  };
+  $("sessionSearch").oninput = historyView;
+  $("showAll").onclick = () => { clearFilter(); historyView(); };
   $("save").onclick = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(session, null, 2)], {type:"application/json"}));
     const a = make("a"); a.href = url; a.download = "agentguard-session.json"; a.click();
@@ -312,8 +447,17 @@
   };
   $("reset").onclick = () => {
     const yes = make("button", "Clear history", "primary");
-    yes.onclick = () => { session.length = 0; historyView(); $("detail").close(); };
-    dialog("Clear this session?", "This removes the analysis history from this tab. The current editor and any files you exported stay unchanged.", yes);
+    yes.onclick = () => {
+      session.length = 0;
+      batchInput.value = "";
+      batchNumber = 0;
+      $("batchNotice").hidden = true;
+      clearFilter();
+      historyView();
+      $("detail").close();
+      $("detailText").replaceChildren();
+    };
+    dialog("Clear this session?", "This removes the history and batch draft from this tab. The single ticket editor and any exported files stay unchanged.", yes);
   };
 
   let reference;
@@ -417,13 +561,13 @@
             token = info.token;
             version = info.model === "v3" ? "v3" : "v2";
             $("locked").setAttribute("hidden", "");
-            if (!working && !session.length && text.value === samples[0]) selectEngine("qwen");
+            if (!working && !batch.open && !session.length && text.value === samples[0]) selectEngine("qwen");
             return;
           }
         }
       } catch { /* The browser classifier has no server dependency. */ }
     }
-    if (!working && !session.length && text.value === samples[0]) await run(true);
+    if (!working && !batch.open && !session.length && text.value === samples[0]) await run(true);
   }
   start();
 })();

@@ -8,7 +8,8 @@ from threading import Event, Thread
 import unittest
 from unittest.mock import Mock, patch
 
-from serve import ConsoleServer, MAX_BODY
+from serve import ConsoleServer, MAX_BODY, ROOT
+from standalone import build
 
 
 MARKER = "fictional-ticket-marker"
@@ -31,7 +32,7 @@ class ConsoleHTTPTests(unittest.TestCase):
         self.addCleanup(self.server.shutdown)
 
     def request(self, method="POST", path="/api/analyze", body=BODY, headers=None, extra=(),
-                headers_only=False):
+                headers_only=False, mime="application/json"):
         # Build the request explicitly to test missing and duplicate headers.
         fields = {"Host": self.server.host}
         if method == "POST":
@@ -53,8 +54,10 @@ class ConsoleHTTPTests(unittest.TestCase):
             self.assertEqual(response.getheader("Cache-Control"), "no-store")
             self.assertEqual(response.getheader("Cross-Origin-Resource-Policy"), "same-origin")
             self.assertIsNone(response.getheader("Access-Control-Allow-Origin"))
+            self.assertEqual(response.getheader("Content-Type"), mime + "; charset=utf-8")
+            self.assertIn("script-src 'self'", response.getheader("Content-Security-Policy"))
             self.assertNotIn(MARKER.encode(), data)
-            return response.status, json.loads(data)
+            return response.status, json.loads(data) if mime == "application/json" else data
         finally:
             connection.close()
 
@@ -69,8 +72,21 @@ class ConsoleHTTPTests(unittest.TestCase):
         self.assertEqual(reply, (200, RESULT))
         self.engine.analyze.assert_called_once_with(MARKER)
 
+    def test_queue_script_loads_before_app_and_stays_same_origin(self):
+        status, page = self.request("GET", "/", mime="text/html")
+        self.assertEqual(status, 200)
+        self.assertLess(page.index(b'src="web/batch.js"'), page.index(b'src="web/app.js"'))
+        status, script = self.request("GET", "/web/batch.js", mime="text/javascript")
+        self.assertEqual(status, 200)
+        self.assertEqual(script, (ROOT / "web/batch.js").read_bytes())
+        status, _ = self.request("GET", "/web/batch.js", headers={"Origin": "https://example.invalid"})
+        self.assertEqual(status, 403)
+        self.engine.analyze.assert_not_called()
+
     def test_only_allowlisted_resources_are_available(self):
         for method, path in (("GET", "/.local/risk.pt"), ("GET", "/serve.py"),
+                             ("GET", "/web/batch.test.cjs"), ("GET", "/web/batch.js?x"),
+                             ("POST", "/api/batch"),
                              ("GET", "/api/analyze"), ("POST", "/api/status"),
                              ("GET", "/api/status?ticket=" + MARKER)):
             with self.subTest(method=method, path=path):
@@ -110,6 +126,7 @@ class ConsoleHTTPTests(unittest.TestCase):
 
     def test_rejects_bad_json_types_encoding_and_excess_text(self):
         invalid = [b"\xff", b"{", b"[]", b"{}", b'{"ticket":"text","extra":true}',
+                   b'{"tickets":["first","second"]}', b'{"ticket":["first","second"]}',
                    b'{"ticket":"first","ticket":"second"}']
         for value in ("  ", None, 4, [], "a\x00b", "\ud800", "x" * 1001, "\U0001f642" * 501):
             invalid.append(json.dumps({"ticket": value}).encode())
@@ -157,3 +174,16 @@ class ConsoleHTTPTests(unittest.TestCase):
                 release.set()
             self.assertEqual(first.result(timeout=5), (200, RESULT))
         self.engine.analyze.assert_called_once()
+
+
+class StandaloneTests(unittest.TestCase):
+    def test_offline_queue_is_inlined_before_the_app_without_connections(self):
+        with redirect_stdout(io.StringIO()):
+            page = build()
+        self.assertIn('<html lang="en" data-offline>', page)
+        self.assertIn("connect-src 'none'", page)
+        self.assertNotRegex(page, r"<script\b[^>]*\bsrc=")
+        batch = (ROOT / "web/batch.js").read_text(encoding="utf8")
+        app = (ROOT / "web/app.js").read_text(encoding="utf8")
+        self.assertEqual(page.count(batch), 1)
+        self.assertLess(page.index(batch), page.index(app))

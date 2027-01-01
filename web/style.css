@@ -60,6 +60,9 @@ textarea:focus{outline:none}
 .primary{border:none;padding:15px 22px;color:white;border-radius:11px;font-size:16px;line-height:1.4;font-weight:600;background:var(--teal);gap:13px;min-height:54px}
 .primary:not(:disabled):hover{background:#064f43}
 .primary svg{width:21px;height:21px}
+.editor-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px}
+#batchOpen{justify-content:center;min-height:54px;padding-inline:19px;border-color:#b8d1ca;font-weight:600}
+#batchOpen:not(:disabled):hover{border-color:#79ae9f;background:#f0faf6}
 .output{display:flex;flex-direction:column;overflow:hidden}
 .verdict{background:#102f35;color:#ecfffa;padding:20px 24px 20px 30px;position:relative;min-height:186px;justify-content:space-between;gap:8px;--accent:#75e3bb}
 .verdict:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 85% 50%,#28605c50,transparent 64%),radial-gradient(circle at 1px 1px,#e0fff80f 1px,transparent 1.3px) 0 0/15px 15px;pointer-events:none;mask-image:linear-gradient(to right,transparent,#000)}
@@ -103,7 +106,9 @@ button.secondary{color:var(--teal);min-height:40px}
 .list{overflow:hidden}
 .toolbar{padding:20px 24px;flex-wrap:wrap}
 .legend{padding:0 24px 16px;color:var(--muted);font-size:13px}
-#matches{font:13px var(--mono);color:var(--muted)}
+#matches,#visibleCount{font:13px var(--mono);color:var(--muted)}
+#session .toolbar h2{flex-wrap:wrap;row-gap:4px}
+#showAll{color:var(--teal)}
 input,select{padding:10px 12px;border-radius:9px;border:1px solid #ccd9da;background:white;font-size:14px}
 .dataRow{width:100%;display:grid;grid-template-columns:68px 1fr 130px 130px 22px;text-align:left;gap:15px;border:0;border-top:1px solid #e6eced;min-height:60px;padding:12px 23px;align-items:center;font-size:14px}
 .dataRow .pill{justify-self:start}
@@ -123,6 +128,16 @@ button.dataRow:hover{background:#f4faf9}
 .stat h3{font-size:12px;text-transform:none;letter-spacing:.01em}
 .stat b{display:block;margin:5px 0;color:var(--ink);letter-spacing:-1.2px;font-size:27px;font-weight:650}
 .stat small{color:var(--muted);font-size:13px}
+#sessionStats button{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;text-align:left}
+#sessionStats span{font-size:13px;font-weight:600;color:var(--muted)}
+#sessionStats [data-outcome=routed] b{color:var(--teal)}
+#sessionStats [data-outcome=held] b{color:var(--amber)}
+#sessionStats button:hover{border-color:#8bb9ad}
+#sessionStats [aria-pressed=true]{border-color:var(--teal);background:#ecf9f4;box-shadow:inset 0 0 0 1px var(--teal)}
+#sessionStats [aria-pressed=true] b{display:flex;align-items:center;justify-content:space-between}
+#sessionStats [aria-pressed=true] b:after{content:"";height:11px;width:6px;border:solid var(--teal);border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:5px}
+.batch-notice{padding:13px 18px;margin-bottom:18px;border:1px solid #b8dccc;border-radius:12px;background:#ecf9f4;color:var(--teal);font-size:14px;overflow-wrap:anywhere}
+.batch-notice.problem{background:#fff5eb;border-color:#eac4a8;color:var(--amber)}
 dialog{margin:auto;border:1px solid var(--line);padding:27px 30px 30px;border-radius:18px;width:min(520px,92%);color:var(--ink);max-height:90vh}
 dialog::backdrop{background:#08232980;backdrop-filter:blur(3px)}
 dialog p{margin:15px 0;overflow-wrap:anywhere;font-size:15px;color:#3e585e}
@@ -133,6 +148,25 @@ dl{font-size:14px;display:grid;grid-template-columns:1fr auto;margin:15px 0 0}
 dt,dd{border-top:1px solid var(--line);padding:9px 0}
 dd{font-family:var(--mono);text-align:right;margin:0}
 dialog .primary{width:100%;margin-top:17px;min-height:42px;padding:11px}
+#batch{width:min(580px,92%);max-height:90dvh;overscroll-behavior:contain}
+#batchHelp{font-size:14px;margin:12px 0 16px}
+.batch-meta{flex-wrap:wrap;gap:4px 12px}
+#batchEngine{font-weight:600;font-size:13px;color:var(--teal)}
+#batchExamples{font-size:13px;min-height:34px}
+#batchExamples:disabled{text-decoration:none}
+#batch .editbox{margin:8px 0 16px}
+#batchInput{height:clamp(128px,26vh,220px);line-height:1.6}
+#batchInput:disabled,#batchInput:read-only{background:var(--soft);color:var(--muted)}
+#batchCount{font-variant-numeric:tabular-nums}
+#batchProgress{display:block;width:100%;height:7px;appearance:none;border:0;border-radius:8px;overflow:hidden;background:#e3eeec;accent-color:var(--teal)}
+#batchProgress::-webkit-progress-bar{background:#e3eeec}
+#batchProgress::-webkit-progress-value{background:var(--teal)}
+#batchProgress::-moz-progress-bar{background:var(--teal)}
+#batchMessage{margin:12px 0 15px;font-size:14px;font-weight:550;color:var(--teal)}
+#batchMessage.problem{color:var(--amber)}
+#batchStart,#batchStop{margin:0;justify-content:center;width:100%;min-height:46px}
+#batchStop{color:var(--amber);border-color:#eac4a8}
+#batchStop:not(:disabled):hover{background:#fff5eb}
 @media(max-width:970px){
   .head{gap:35px}
   nav{gap:24px}
@@ -141,6 +175,9 @@ dialog .primary{width:100%;margin-top:17px;min-height:42px;padding:11px}
   .verdict{padding:20px}
   .workspace{gap:16px}
   #samples button{font-size:13px;padding:10px}
+  .editor-actions{gap:9px}
+  .editor-actions button{gap:8px}
+  #batchOpen,#analyze{padding-inline:12px}
   .intro p{font-size:14px}
   .switch button{padding:6px 10px}
   .dataRow{grid-template-columns:54px 1fr 108px 110px 14px;gap:10px}
@@ -168,6 +205,9 @@ dialog .primary{width:100%;margin-top:17px;min-height:42px;padding:11px}
   #why{min-height:36px}
   .stats{grid-template-columns:1fr 1fr}
   .toolbar{padding:18px}
+  #session .toolbar .tools{width:100%}
+  #sessionSearch{flex:1 1 160px;font-size:16px}
+  #session .legend{padding-inline:18px}
   .tools{gap:10px;max-width:100%;flex-wrap:wrap}
   input,select{width:100%;min-width:0}
   .dataRow{grid-template-columns:1fr auto 12px;gap:4px 12px;padding:13px 15px}
@@ -190,8 +230,21 @@ dialog .primary{width:100%;margin-top:17px;min-height:42px;padding:11px}
   nav a{font-size:13px}
   .stat b{font-size:23px}
   .stat small{font-size:12px}
+  #sessionStats .stat{padding:13px 11px}
+  #sessionStats span{font-size:12px}
+  #batch{padding:18px}
+  #batch .limit{padding-inline:10px;gap:6px;flex-wrap:wrap}
+  #batchExamples{padding-inline:0}
+  #batch-title{font-size:19px;gap:7px}
   .pill{font-size:11px;padding:5px 7px}
   li{gap:9px;font-size:13px}
   dialog{padding:21px}
+}
+@media(max-width:380px){
+  .editor-actions{grid-template-columns:1fr}
+  .batch-meta{align-items:flex-start;flex-direction:column}
+  #sessionSearch{flex-basis:100%}
+  #session .intro .tools{width:100%;justify-content:space-between}
+  nav{gap:12px;justify-content:space-between}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

@@ -14,7 +14,7 @@ def build():
     page = page.replace('<link rel="stylesheet" href="web/style.css">',
                         "<style>\n" + (WEB / "style.css").read_text(encoding="utf8") + "\n</style>")
     scripts = []
-    for src in ("training", "portable", "archive", "app"):
+    for src in ("training", "portable", "archive", "batch", "app"):
         tag = f'<script defer src="web/{src}.js"></script>'
         source = (WEB / (src + ".js")).read_text(encoding="utf8")
         if tag not in page or "</script" in source.lower():

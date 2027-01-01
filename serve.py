@@ -16,7 +16,7 @@ FILES = {
     "/web/style.css": ("web/style.css", "text/css"),
     "/web/mark.svg": ("web/mark.svg", "image/svg+xml"),
     **{f"/web/{name}.js": (f"web/{name}.js", "text/javascript")
-       for name in ("app", "training", "portable", "archive")},
+       for name in ("training", "portable", "archive", "batch", "app")},
 }
 MAX_BODY = 12_288
 
