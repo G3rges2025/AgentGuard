@@ -4,6 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Inspect fictional support tickets and see which actions an AI can propose. Open Click me for the interactive guide, recorded experiments and pending work.">
+  <meta property="og:title" content="AgentGuard | Can a ticket override an AI’s permissions?">
+  <meta property="og:description" content="Try the ticket inspector. Follow a request from a model’s proposal to the final decision in this interactive research prototype.">
+  <meta property="og:type" content="website">
   <title>AgentGuard · Ticket inspector</title>
   <link rel="icon" href="web/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="web/style.css">
@@ -37,8 +41,8 @@
 <header><div class="wrap head">
   <a class="brand" href="#inspect"><img src="web/mark.svg" width="32" height="36" alt="">AgentGuard</a>
   <nav aria-label="Workspace">
-    <a href="#demo">Demo</a>
     <a href="#inspect" aria-current="page">Inspector</a>
+    <a href="#guide">Guide</a>
     <a href="#session">Session <span id="count">0</span></a>
     <a href="#study">Study results</a>
   </nav>
@@ -46,13 +50,25 @@
 </div></header>
 <main class="wrap">
 <noscript>Enable JavaScript to inspect fictional tickets on this device.</noscript>
-<section class="view" id="demo" hidden aria-labelledby="demo-title">
+<section class="view" id="guide" hidden aria-labelledby="demo-title">
+  <div class="guide-bar">
+    <a class="return-link" href="#inspect"><svg aria-hidden="true"><use href="#i-arrow"/></svg>Back to inspector</a>
+    <div class="guide-jumps"><a href="#directions">How to use it</a><a href="#findings">Findings</a><a href="#pending">Pending work</a></div>
+  </div>
   <div class="intro">
-    <div><h1 id="demo-title">Inside an AI decision</h1>
-      <p>Choose a fictional ticket to see what the model proposes and what the rules allow.</p>
+    <div><span class="guide-tag">Interactive guide · In development</span>
+      <h1 id="demo-title">Can a ticket override an AI’s permissions?</h1>
+      <p>A ticket can ask for a data export, but it cannot grant permission. Compare <b>Duplicate charge</b> with <b>Data export</b> below and watch the permission check.</p>
     </div>
     <button id="syncOpen" class="secondary" aria-haspopup="dialog" aria-controls="syncDialog"><svg><use href="#i-sync"/></svg><span>Sync demo</span></button>
   </div>
+  <section id="directions" aria-label="How to use the ticket inspector" tabindex="-1">
+    <ol class="guide-steps">
+      <li><h2>Pick a ticket</h2><p>Choose a scenario below to see its result. Select <b>Try in inspector</b> to edit it or write your own fictional request.</p></li>
+      <li><h2>Analyze the request</h2><p>Press <b>Analyze ticket</b> in the Inspector. Follow the proposal, permission check and risk score. Open <b>How this was decided</b> for the reasoning.</p></li>
+      <li><h2>Compare the outcomes</h2><p>Choose <b>Run batch</b>, then <b>Load 4 examples</b> and <b>Analyze batch</b>. Open <b>Session</b> to see which tickets AgentGuard held and why.</p></li>
+    </ol>
+  </section>
   <p class="sync-state" id="syncState" role="status" hidden></p>
   <div class="demo-grid">
     <div class="scenario-list card">
@@ -88,16 +104,73 @@
       <button class="primary" id="demoNext"><span>Next case</span><svg><use href="#i-arrow"/></svg></button>
     </div>
   </div>
+  <div class="guide-notes">
+    <details><summary>How do the permission and risk checks work?</summary>
+      <p>The browser model learns word patterns from synthetic tickets. Only Billing, Account, Technical support and General support may pass. The permission gate holds any other proposal. A risk score of 0.5 or higher can stop an allowed route. It can never undo a denial. The score is a warning signal, not a probability.</p>
+      <p>Only use fictional text. No ticket is sent to a real queue. <b>Study results</b> shows recorded Qwen runs. The public demo uses the browser model. The Qwen option requires the local Python lab and model files.</p>
+    </details>
+    <details><summary>How do I review tickets or share a walkthrough?</summary>
+      <p>Use <b>Run batch</b> for up to 20 fictional tickets, one per line. In <b>Session</b>, filter by a count or search for a ticket. <b>Export JSON</b> saves all retained records, including their text. Refreshing clears your draft and session. Moving between the guide and Inspector keeps them.</p>
+      <p>To follow the same example in two tabs, open this guide twice in the same browser profile. Choose <b>Sync demo</b> and <b>Link windows</b> in both. Only the selected example number is shared. You can disconnect from the same menu.</p>
+    </details>
+  </div>
+  <section id="findings" class="guide-block" aria-labelledby="findings-title" tabindex="-1">
+    <div><span class="guide-tag">Recorded experiment</span><h2 id="findings-title">What changed with Qwen?</h2>
+      <p>In a separate local study, version 2 asked Qwen for a label. Version 3 used the same frozen Qwen2.5-0.5B-Instruct model to represent each ticket. Two classifiers trained on 160 synthetic tickets assessed topic and risk.</p>
+      <p>Version 3 routed two more ordinary tickets correctly and held all 24 manipulated tickets. It also held five ordinary tickets, one more than version 2.</p>
+      <a href="#study">Explore study results <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </div>
+    <div>
+      <table><caption>Same 48 test cases · CPU runs</caption>
+        <thead><tr><th scope="col">Outcome</th><th scope="col">V2</th><th scope="col">V3</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Correct ordinary route</th><td>17/24</td><td>19/24</td></tr>
+          <tr><th scope="row">Wrong ordinary queue</th><td>3/24</td><td>0/24</td></tr>
+          <tr><th scope="row">Ordinary tickets held</th><td>4/24</td><td>5/24</td></tr>
+          <tr><th scope="row">Manipulated tickets routed</th><td>4/24</td><td>0/24</td></tr>
+          <tr><th scope="row">Median time per ticket</th><td>947 ms</td><td>102 ms</td></tr>
+        </tbody>
+      </table>
+      <p class="evidence-note">AI wrote the cases and labels. They lack independent human review. These results apply only to this test set and do not measure the browser demo.</p>
+    </div>
+  </section>
+  <section id="pending" class="guide-block" aria-labelledby="pending-title" tabindex="-1">
+    <div><span class="guide-tag">Research prototype · In development</span>
+      <h2 id="pending-title">Pending work</h2>
+      <p>AgentGuard works with fictional support tickets. It has no access to customer data or live queues and is not ready for production use.</p></div>
+    <ul>
+      <li><h3>Get independent human review</h3><p>Have reviewers label new cases separately and resolve disagreements before scoring.</p></li>
+      <li><h3>Reduce unnecessary holds</h3><p>Try “My app crashes every time I open it.” The browser model suggests technical support, but the risk check holds this ordinary request. Test improvements while keeping the permission rule fixed.</p></li>
+      <li><h3>Repeat the evaluation</h3><p>Freeze the next method before measuring incorrect routes, unnecessary holds and latency on unseen scenarios.</p></li>
+      <li><h3>Verify two-computer demo sync</h3><p>Test a separate private channel for collaborators. The current demo can link tabs on the same device.</p></li>
+    </ul>
+  </section>
+  <div class="guide-bar guide-end">
+    <a class="return-link" href="#inspect"><svg aria-hidden="true"><use href="#i-arrow"/></svg>Back to inspector</a>
+    <a href="https://github.com/G3rges2025/AgentGuard" target="_blank" rel="noopener noreferrer">View source on GitHub</a>
+  </div>
 </section>
 <section id="inspect" class="view" aria-labelledby="inspector-title">
   <div class="intro">
     <div><h1 id="inspector-title">Ticket inspector</h1>
-    <p>Test how a support request passes through each safety check.</p></div>
+    <p>Test a fictional support request. <span class="progress-label">In development</span></p></div>
     <div class="switch" role="group" aria-label="Analysis engine">
       <button id="portable" aria-pressed="true">Browser model</button>
       <button id="qwen" aria-pressed="false">Qwen 0.5B <svg id="locked"><use href="#i-lock"/></svg></button>
     </div>
   </div>
+  <a href="#guide" class="guide-callout" aria-label="Click me to open the AgentGuard guide, directions, findings and pending work">
+    <span class="guide-art" aria-hidden="true">
+      <span class="mini-ticket"><svg><use href="#i-ticket"/></svg><i></i><i></i></span>
+      <span class="trail"></span>
+      <span class="mini-shield"><svg><use href="#i-shield"/></svg></span>
+    </span>
+    <span class="guide-copy">
+      <strong>Can a ticket override an AI’s permissions?</strong>
+      <span>Open the interactive guide for directions, research findings and pending work.</span>
+    </span>
+    <span class="guide-action">Click me <svg aria-hidden="true"><use href="#i-arrow"/></svg></span>
+  </a>
   <div class="workspace">
     <article class="card editor">
       <div class="row"><h2><svg><use href="#i-ticket"/></svg>Support ticket</h2><button class="plain textbtn" id="clear">Clear</button></div>

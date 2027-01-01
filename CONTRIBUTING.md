@@ -35,12 +35,12 @@ Two people can change the source code through GitHub. The public website is rele
 
 Live sharing of demo selections across two computers is unavailable in this release. The experimental adapter requires a verified private repository and refuses a public one. Its old demo-sync branch contains only a shared example index and format version in addition to its historical source snapshot. Do not merge that branch into main or place ticket content there.
 
-To present together, open the same local lab in two tabs of one browser and choose **Demo**, **Sync demo**, then **Link windows** in both. The [public site](https://agentguard-routing-lab.georgewot22.chatgpt.site/) works independently for every visitor.
+To present together, open the same lab in two tabs of one browser and choose **Guide**, **Sync demo**, then **Link windows** in both. The [public site](https://agentguard-routing-lab.georgewot22.chatgpt.site/) starts with independent sessions.
 
 ## Before sharing a change
 
-Run the [offline checks](README.md#verify-locally). Try the four examples in **Run batch**. Open the export request and check that the final result is **REVIEW**. Keep the permission check in charge of every proposal. An uncertain result or an error must never become permission.
+Run the [offline checks](LOCAL_SETUP.md#verify-locally). Try the four examples in **Run batch**. Open the export request and check that the final result is **REVIEW**. Keep the permission check in charge of every proposal. An uncertain result or an error must never become permission.
 
 Keep model files, credentials, personal details, session exports, and local environments out of Git. Use only synthetic tickets. Preserve the original results and frozen study files. Give new experiments their own inputs and output directories. Clearly identify who wrote and reviewed the labels, and record the method before testing.
 
-For a reviewer demo, build a separate HTML file with `python -B -S standalone.py --demo`. Test it offline before sharing. It contains the lightweight browser model and the archived synthetic experiments. It cannot contact GitHub or a running Qwen instance. Keep session exports and model weights private.
+For a reviewer demo, build a separate HTML file with `python -B -S standalone.py`. Test it offline before sharing. It contains the lightweight browser model, the guide and the archived synthetic experiments. It does not send tickets to GitHub or a running Qwen instance. Keep session exports and model weights private.

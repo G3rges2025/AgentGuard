@@ -602,9 +602,13 @@
     ], "No tickets match this search and filter.");
   }
   $("filter").onchange = $("search").oninput = studyView;
-  function navigate() {
-    const tab = ["#session", "#study", "#demo", "#inspect"].includes(location.hash) ? location.hash.slice(1) :
-      document.documentElement.hasAttribute("data-demo") ? "demo" : "inspect";
+  function navigate(event) {
+    // Keep old shared demo URLs useful. Switching views never resets a draft or runs a ticket.
+    const section = ["#directions", "#findings", "#pending"].includes(location.hash)
+      ? $(location.hash.slice(1)) : null;
+    const tab = section || location.hash === "#guide" ? "guide"
+      : ["#session", "#study", "#inspect"].includes(location.hash) ? location.hash.slice(1)
+      : !location.hash && document.documentElement.hasAttribute("data-demo") ? "guide" : "inspect";
     document.querySelectorAll(".view").forEach(el => {el.hidden = el.id !== tab;});
     document.querySelectorAll("nav a").forEach(link => {
       if (link.hash === "#" + tab) {
@@ -613,7 +617,13 @@
       } else link.removeAttribute("aria-current");
     });
     if (tab === "study") studyView();
-    window.scrollTo(0,0);
+    if (event) {
+      const target = section || $(tab).querySelector("h1");
+      target.tabIndex = -1;
+      target.focus({preventScroll:true});
+    }
+    if (section) section.scrollIntoView({block:"start"});
+    else window.scrollTo(0,0);
   }
   window.addEventListener("hashchange", navigate);
   async function start() {

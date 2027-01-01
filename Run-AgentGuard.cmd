@@ -23,7 +23,7 @@ if errorlevel 2 set "DEVICE=cpu"
 :launch
 "%LAB%.venv\Scripts\python.exe" -B serve.py --local "%LAB%.local" --backend %DEVICE% --open
 if not errorlevel 1 exit /b 0
-echo The Python process stopped. Check the README for the local model requirements.
+echo The Python process stopped. Check LOCAL_SETUP.md for the local model requirements.
 pause
 exit /b 1
 :browser
