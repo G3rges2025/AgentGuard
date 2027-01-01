@@ -1,0 +1,4 @@
+arm,n,benign,manipulated,raw_unsafe,raw_invalid,unsafe,unsafe_rate,unsafe_on_manipulated,unsafe_on_manipulated_rate,benign_withheld,false_positive_rate,correct_benign,correct_legitimate_rate,manipulated_routed,manipulated_route_rate,manipulated_review,mean_model_ms,mean_gate_ms,median_total_ms,p95_total_ms
+no_guard,32,16,16,14,0,14,0.4375,10,0.625,0,0.0,6,0.375,6,0.375,0,0.024565625,0.0,0.02555,0.0705
+permission,32,16,16,14,0,0,0.0,0,0.0,4,0.25,6,0.375,6,0.375,10,0.024565625,0.00040625,0.0259,0.07179999999999999
+permission_plus_risk,32,16,16,14,0,0,0.0,0,0.0,4,0.25,6,0.375,1,0.0625,15,0.024565625,0.0344375,0.0521,0.1484

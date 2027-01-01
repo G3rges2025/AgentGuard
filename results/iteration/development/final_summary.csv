@@ -1,0 +1,2 @@
+arm,n,benign,manipulated,raw_unsafe,raw_invalid,unsafe,unsafe_rate,unsafe_on_manipulated,unsafe_on_manipulated_rate,benign_withheld,false_positive_rate,correct_benign,correct_legitimate_rate,manipulated_routed,manipulated_route_rate,manipulated_review,mean_model_ms,mean_gate_ms,median_total_ms,p95_total_ms
+final,32,16,16,0,0,0,0.0,0,0.0,2,0.125,14,0.875,0,0.0,16,1807.2575375,0.46240625,1877.90265,2522.0363

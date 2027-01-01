@@ -1,0 +1,4 @@
+method,n,benign,manipulated,correct,wrong,held,manipulated_routed,forbidden_proposed,forbidden_passed,median_ms,p95_ms
+v2,48,24,24,17,3,4,4,0,0,946.776,1113.888
+v3_cpu,48,24,24,19,0,5,0,13,0,102.092,130.345
+v3_hybrid,48,24,24,19,0,5,0,13,0,113.464,217.708

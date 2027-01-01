@@ -1,0 +1,37 @@
+name: AgentGuard checks
+
+"on":
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify archived decisions and browser data
+        run: |
+          python -B -S verify_offline.py
+          python -B -S reconcile.py
+          python -B -S audit_v3.py
+          python -B -S web_assets.py --check
+      - name: Test the local server and adapter without loading Qwen
+        run: |
+          python -B -S -m unittest discover -s tests -p test_server.py
+          python -B -S -m unittest discover -s tests -p test_console_engine.py
+          python -B -S -m unittest discover -s tests -p 'test_next*.py'
+      - name: Test the portable classifier and check browser syntax
+        run: |
+          node --test web/portable.test.cjs
+          node --check web/app.js

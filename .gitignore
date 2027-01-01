@@ -1,0 +1,26 @@
+# Local environments, artifacts and private exports stay out of source control.
+.venv*/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.vscode/
+.idea/
+.DS_Store
+.env*
+*.pem
+*.key
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+*.bin
+*.onnx
+*.log
+.cache/
+.local/
+runs/
+build/
+dist/
+*.egg-info/
+agentguard-session*.json

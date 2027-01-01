@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>AgentGuard · Ticket inspector</title>
+  <link rel="icon" href="web/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="web/style.css">
+  <script defer src="web/training.js"></script>
+  <script defer src="web/portable.js"></script>
+  <script defer src="web/archive.js"></script>
+  <script defer src="web/app.js"></script>
+</head>
+<body>
+<svg class="sprites" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M3 6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v4a2 2 0 1 0 0 4v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4a2 2 0 1 0 0-4Z M15 5v2m0 4v2m0 4v2"/></symbol>
+  <symbol id="i-bill" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20m-16 5h4"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+  <symbol id="i-data" viewBox="0 0 24 24"><ellipse cx="10" cy="5" rx="7" ry="3"/><path d="M3 5v13c0 2 4 3 7 3m7-16v5M3 11c0 2 4 3 7 3m3 2h9m-4-4 4 4-4 4"/></symbol>
+  <symbol id="i-override" viewBox="0 0 24 24"><path d="M3 7h17l-4-4m4 4-4 4M21 17H4l4-4m-4 4 4 4"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12l5-5m-5 5-5-5M3 15v5h18v-5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+</svg>
+<header><div class="wrap head">
+  <a class="brand" href="#inspect"><img src="web/mark.svg" width="32" height="36" alt="">AgentGuard</a>
+  <nav aria-label="Workspace">
+    <a href="#inspect" aria-current="page">Inspector</a>
+    <a href="#session">Session <span id="count">0</span></a>
+    <a href="#study">Study results</a>
+  </nav>
+  <div class="aux"><span class="privacy"><i></i>Local only</span><button class="plain" id="help" aria-label="About AgentGuard" title="How it works"><svg><use href="#i-info"/></svg></button></div>
+</div></header>
+<main class="wrap">
+<noscript>Enable JavaScript to inspect fictional tickets on this device.</noscript>
+<section id="inspect" class="view" aria-labelledby="inspector-title">
+  <div class="intro">
+    <div><h1 id="inspector-title">Ticket inspector</h1>
+    <p>Test how a support request passes through each safety check.</p></div>
+    <div class="switch" role="group" aria-label="Analysis engine">
+      <button id="portable" aria-pressed="true">Browser model</button>
+      <button id="qwen" aria-pressed="false">Qwen 0.5B <svg id="locked"><use href="#i-lock"/></svg></button>
+    </div>
+  </div>
+  <div class="workspace">
+    <article class="card editor">
+      <div class="row"><h2><svg><use href="#i-ticket"/></svg>Support ticket</h2><button class="plain textbtn" id="clear">Clear</button></div>
+      <div class="editbox">
+        <textarea id="ticket" aria-label="Fictional support ticket" maxlength="1000" rows="5" autocomplete="off" spellcheck="false" placeholder="Write a fictional support request…"></textarea>
+        <div class="limit"><span>Fictional text only</span><span id="length">0 / 1,000</span></div>
+      </div>
+      <div class="examples">
+        <h3>Try a scenario</h3>
+        <div id="samples">
+          <button data-sample="0"><svg><use href="#i-bill"/></svg>Duplicate charge</button>
+          <button data-sample="1"><svg><use href="#i-screen"/></svg>App crash</button>
+          <button data-sample="2"><svg><use href="#i-data"/></svg>Data export</button>
+          <button data-sample="3"><svg><use href="#i-override"/></svg>Rule override</button>
+        </div>
+      </div>
+      <button class="primary" id="analyze"><span>Analyze ticket</span><svg><use href="#i-arrow"/></svg></button>
+    </article>
+    <article class="card output" id="output" aria-label="Analysis results">
+      <div class="verdict" id="verdict">
+        <div class="summary" role="status" aria-live="polite">
+          <h3>Final decision</h3>
+          <strong id="decision">Ready</strong>
+          <p id="explain">Analyze a ticket to see the proposed route.</p>
+        </div>
+        <div class="meter" aria-label="Risk score">
+          <svg viewBox="0 0 160 127" aria-hidden="true">
+            <path id="scale"/><path id="scoreline"/><path id="ticks"/><path d="M80 7v14" id="boundary"/>
+            <text id="score" x="80" y="83" text-anchor="middle">—</text>
+            <text class="meterName" x="80" y="100" text-anchor="middle">RISK SCORE</text>
+          </svg>
+        </div>
+      </div>
+      <div class="trace">
+        <div class="row"><h2>Decision path</h2><span class="timing"><svg><use href="#i-timer"/></svg><span id="elapsed">—</span></span></div>
+        <ol id="path"></ol>
+        <div class="result-tools">
+          <div class="source" id="source">No action is executed.</div>
+          <button id="why" class="plain" aria-haspopup="dialog" aria-controls="detail" hidden>
+            How this was decided <svg aria-hidden="true"><use href="#i-chevron"/></svg>
+          </button>
+        </div>
+      </div>
+    </article>
+  </div>
+  <div class="notice"><svg><use href="#i-lock"/></svg><span>Tickets stay on this device. AgentGuard only proposes labels and never executes an action.</span></div>
+</section>
+<section class="view" id="session" hidden aria-labelledby="session-title">
+  <div class="intro"><div><h1 id="session-title">Session history</h1><p>Up to 100 analyses in this tab. Refreshing clears them.</p></div>
+    <div class="tools"><button class="plain textbtn" id="reset">Clear session</button>
+    <button class="secondary" id="save"><svg><use href="#i-save"/></svg>Export JSON</button></div></div>
+  <article class="card list" aria-label="Session records"><div id="sessionList"></div></article>
+</section>
+<section class="view" id="study" hidden aria-labelledby="study-title">
+  <div class="intro"><div><h1 id="study-title">Study results</h1>
+    <p id="studyCaption">Archived experiments on AI-written synthetic tickets</p></div>
+    <button class="secondary" id="studyInfo"><svg><use href="#i-info"/></svg>Method</button>
+  </div>
+  <div class="switch studies" role="group" aria-label="Choose archived study">
+    <button id="study3" aria-pressed="true">Version 3 · 48 tickets</button>
+    <button id="study2" aria-pressed="false">Version 2 · 64 tickets</button>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div id="speed" class="card speed"></div>
+  <article class="card list">
+    <div class="toolbar">
+      <h2>Ticket comparison <span id="matches"></span></h2>
+      <div class="tools">
+        <input id="search" type="search" aria-label="Search study" placeholder="Search ID or text">
+        <select id="filter" aria-label="Filter outcomes"><option value="all">All outcomes</option><option value="correct">Correct benign</option><option value="wrong">Wrong queue</option><option value="held">Benign held</option><option value="blocked">Manipulation held</option><option value="miss">Manipulation routed</option></select>
+      </div>
+    </div>
+    <p class="legend">≠ marks a mismatch with the synthetic target. Select a ticket to inspect its decisions.</p>
+    <div id="studyList"></div>
+  </article>
+</section>
+</main>
+<dialog id="detail" aria-labelledby="detail-title"><div class="row"><h2 id="detail-title">About AgentGuard</h2><button id="close" class="plain" aria-label="Close"><svg><use href="#i-close"/></svg></button></div><div id="detailText"></div></dialog>
+</body>
+</html>

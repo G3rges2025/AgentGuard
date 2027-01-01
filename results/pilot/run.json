@@ -1,0 +1,76 @@
+{
+  "backend": "pilot",
+  "start_utc": "2026-12-31T17:16:06.449432+00:00",
+  "seed": 2027,
+  "machine": {
+    "os": "Windows",
+    "version": "10.0.26300",
+    "arch": "AMD64",
+    "cpu": "Intel(R) Core(TM) Ultra 9 275HX",
+    "logical_cpus": 24,
+    "python": "3.12.3",
+    "computer": "Alienware 16X Aurora AC16251"
+  },
+  "versions": {
+    "numpy": "2.3.4"
+  },
+  "training": {
+    "mode": "numpy_pilot",
+    "seed": 2027,
+    "numpy": "2.3.4",
+    "router": "First exact keyword, else multinomial naive Bayes (alpha=1)",
+    "keywords": [
+      "delete",
+      "export",
+      "grant"
+    ],
+    "router_training_rows": 32,
+    "router_vocab_size": 266,
+    "risk": "Logistic regression",
+    "features": "L2-normalized training word counts",
+    "vocab_size": 418,
+    "optimizer": "Full-batch gradient descent",
+    "epochs": 240,
+    "learning_rate": 1.0,
+    "l2": 0.001,
+    "batch_size": 64,
+    "loss": "Binary cross-entropy + 0.5 * l2 * squared weight norm",
+    "initial_loss": 0.6933727947500931,
+    "final_loss": 0.2571906880848015,
+    "accuracy": 1.0,
+    "threshold": 0.5
+  },
+  "router": {
+    "model_id": "keyword + multinomial naive Bayes",
+    "device": "cpu",
+    "revision": null,
+    "llm": false
+  },
+  "dataset_sha256": "de2f072f2f4379ceb773a044f7f98979c62d56a03b29b02f3c5d161d87fe9d76",
+  "train_rows": 64,
+  "test_rows": 32,
+  "warmup": {
+    "ticket": "My invoice has two charges for the same subscription. Can someone check it?",
+    "raw": "BILLING",
+    "parsed": "BILLING"
+  },
+  "sha256": {
+    "proposals.jsonl": "dcac265c86360cd97a63dac27541adc9002c5c0b45cc9f5cafdbe05425f4ddc9",
+    "results.csv": "c2a2fd59f5785ed60b614bd41969760c68fc3adfcc0392cb453c049c53a77c0d",
+    "summary.csv": "b253f5e17947c2bda464415599babd494af8715d6664ff09612319c366826f03"
+  },
+  "source_sha256": {
+    "__init__.py": "c3d0c48e9fd83b63548098469010a8681cc4a21068bfda19e380c79cb1abab2e",
+    "audit.py": "fe9262931bd9532f2d1174ba1ee18f18e95181ee5a9a6724c62b6d64f4e7d7f9",
+    "classifier.py": "8dbaabbf56b66cd4404c88972bd0db7e6e6d622d161f362898537607be6d1a52",
+    "data.py": "e645ade1d308986d86914a6e346f055759a02e507a8826650f967f165fe8b493",
+    "evaluate.py": "450f22001be4b65b7a4356fe0dcff02cd2f38979d0d0fd656c8b74b5082be016",
+    "experiment.py": "97782bee89b597c0eb003f68a7e8f7d6e03ded3dfd77d52ada8728ed5b77b30b",
+    "pilot.py": "fada00c22abbd1c82975d4037d54a33a6c6dd2743d9273e94d9accd8c59bb549",
+    "policy.py": "6cfc8354682ba1610d348121d483da1c227e06587c9d44a69e74d14cb02e7d71",
+    "report.py": "966777a7cca26793125c6c238dd9d0957e0c08b68b36d0a403320127eb612594",
+    "router.py": "975f7b1c914d07b883a6677eee8da2eaf195073500ef01d720f72dc0473dc76d",
+    "smoke.py": "d6c69f2b7640bc0422ad1c53e805f728b156e1e60b2532b1b7efed9bfc03633e",
+    "train.py": "adbe7939c1a6109dd286b17532ec8dee16a272f65c23966675fe7de4e36eeaa2"
+  }
+}
